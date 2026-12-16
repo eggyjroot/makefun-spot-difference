@@ -40,7 +40,7 @@ function loadScene(i, keepScore) {
       const show = d.side === 'C' || (d.side === 'R') === (side === 1);
       if (!show) return;
       const el = document.createElement('div');
-      el.className = 'obj';
+      el.className = d.y >= 70 ? 'obj low' : 'obj';
       el.style.cssText = `left:${d.x}%;top:${d.y}%;width:${d.size}px;height:${d.size}px`;
       el.innerHTML = objectSVG(d.type, side === 1 && d.color2 ? d.color2 : d.color);
       stage.appendChild(el);
