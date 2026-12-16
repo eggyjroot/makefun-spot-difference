@@ -1,7 +1,7 @@
-// The Second Look — spot the difference across four rich venues.
-// Engine: scene state, timer/combo/hints/magnifier, markers, campaign tabs.
+// The Second Look — spot the difference across four rich venues, versus AI rival Vera.
+// Engine: scene state, timer/combo/hints/magnifier, markers, campaign tabs, versus race, daily challenge.
+// Differences are photoreal crops of the venue photo itself (feathered, graded, contact shadow).
 import { SCENES } from './scenes.js';
-import { objectSVG } from './objects.js';
 import { sfx } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -9,7 +9,20 @@ const stages = [$('stageL'), $('stageR')];
 let sceneIdx = 0, found = new Set(), score = 0, combo = 1, hints = 3;
 let timeLeft = 150, totalTime = 150, paused = false, over = false, zoom = false;
 let stars = SCENES.map(() => 0);
+let rivalFound = 0, rivalClock = 9, rivalOrder = [];
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`;
+// Daily challenge: venue of the day from the calendar, double score there.
+const now = new Date();
+const daySeed = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
+const dailyIdx = ((daySeed % 4) + 4) % 4;
+const dailyLabel = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+function versus() {
+  $('youN').textContent = found.size;
+  $('rivalN').textContent = rivalFound;
+  $('youBar').style.width = `${found.size / 12 * 100}%`;
+  $('rivalBar').style.width = `${rivalFound / 12 * 100}%`;
+  $('daily').textContent = `★ DAILY CHALLENGE · ${dailyLabel} · ${SCENES[dailyIdx].name} · 2× SCORE`;
+}
 
 function renderTabs() {
   $('tabs').innerHTML = SCENES.map((s, i) =>
@@ -28,9 +41,12 @@ function hud(msg) {
   bar.style.width = `${Math.max(0, timeLeft / totalTime * 100)}%`;
   bar.classList.toggle('low', timeLeft < 30);
   if (msg) $('msg').firstChild.textContent = msg + ' ';
+  versus();
 }
 function loadScene(i, keepScore) {
   sceneIdx = i; found = new Set(); combo = 1; hints = 3; over = false; paused = false;
+  rivalFound = 0; rivalClock = 9;
+  rivalOrder = SCENES[i].diffs.map((_, di) => di).sort((a, b) => ((a * 37 + i * 11) % 13) - ((b * 37 + i * 11) % 13));
   if (!keepScore) score = 0;
   const sc = SCENES[i];
   totalTime = timeLeft = sc.time;
@@ -39,16 +55,21 @@ function loadScene(i, keepScore) {
     sc.diffs.forEach((d, di) => {
       const show = d.side === 'C' || (d.side === 'R') === (side === 1);
       if (!show) return;
+      // Photoreal crop: a feathered circular patch lifted from elsewhere in the same venue photo.
+      let sx = (d.x * 7 + di * 23 + i * 11) % 84 + 8;
+      let sy = (d.y * 5 + di * 31 + i * 7) % 78 + 11;
+      if (Math.hypot(sx - d.x, sy - d.y) < 30) { sx = (sx + 47) % 84 + 8; sy = (sy + 39) % 78 + 11; }
+      const w = (d.size * 1.9) / 6.08; // cqw, stage is 608px at full width; feathered edge needs the extra room
       const el = document.createElement('div');
-      el.className = d.y >= 70 ? 'obj low' : 'obj';
-      el.style.cssText = `left:${d.x}%;top:${d.y}%;width:${d.size}px;height:${d.size}px`;
-      el.innerHTML = objectSVG(d.type, side === 1 && d.color2 ? d.color2 : d.color);
+      el.className = 'patch' + (d.side === 'C' && side === 1 ? ' hue' : '');
+      el.style.cssText = `left:${d.x}%;top:${d.y}%;width:${w}cqw;height:${w}cqw`;
+      el.innerHTML = `<img src="${sc.img}" alt="" style="width:100cqw;height:75cqw;left:${-sx + w / 2}cqw;top:${-sy * 0.75 + w / 2}cqw">`;
       stage.appendChild(el);
     });
   });
   stages.forEach(stage=>{for(let k=0;k<26;k++){const sp=document.createElement('div');sp.className='sparkle';sp.style.left=((k*37+i*13)%96+2)+'%';sp.style.top=((k*53+i*29)%92+4)+'%';sp.style.animationDelay=(k*0.17)+'s';stage.appendChild(sp);}});
   renderTabs();
-  hud(`${sc.name} — find all 12 differences.`);
+  hud(`${sc.name} — find all 12 before Vera does.${i === dailyIdx ? ' Daily venue: 2× score!' : ''}`);
 }
 function mark(di) {
   const d = SCENES[sceneIdx].diffs[di];
@@ -66,7 +87,7 @@ function win() {
   score += Math.round(timeLeft) * 10;
   sfx.win(); renderTabs(); hud('Venue cleared!');
   $('ovTitle').textContent = '★'.repeat(st) + ' Venue Cleared!';
-  $('ovText').textContent = `${SCENES[sceneIdx].name} complete with ${fmt(timeLeft)} to spare. Score ${score.toLocaleString()}.`;
+  $('ovText').textContent = `${SCENES[sceneIdx].name} complete with ${fmt(timeLeft)} to spare — you beat Vera ${found.size}–${rivalFound}. Score ${score.toLocaleString()}.`;
   $('ovBtn').textContent = sceneIdx < 3 ? 'Next venue' : 'Play again';
   $('overlay').hidden = false;
 }
@@ -83,7 +104,7 @@ function clickPanel(side, ev) {
   });
   if (bd < 7.5) {
     found.add(best);
-    const pts = 100 + combo * 25;
+    const pts = (100 + combo * 25) * (sceneIdx === dailyIdx ? 2 : 1);
     score += pts; combo = Math.min(9, combo + 1);
     mark(best); sfx.find(combo);
     hud(`✓ ${sc.diffs[best].label} +${pts} — ${12 - found.size} still hiding.`);
@@ -104,7 +125,7 @@ stages.forEach((stage, side) => {
     if (!zoom) return;
     const r = stage.getBoundingClientRect();
     const ox = (ev.clientX - r.left) / r.width * 100, oy = (ev.clientY - r.top) / r.height * 100;
-    stages.forEach(s => s.querySelectorAll('img.bg,.obj').forEach(el => el.style.transformOrigin = `${ox}% ${oy}%`));
+    stages.forEach(s => s.querySelectorAll('img.bg,.patch').forEach(el => el.style.transformOrigin = `${ox}% ${oy}%`));
   });
 });
 function hint() {
@@ -133,6 +154,25 @@ addEventListener('keydown', ev => {
 setInterval(() => {
   if (paused || over) return;
   timeLeft -= 0.25;
+  rivalClock -= 0.25;
+  if (rivalClock <= 0 && rivalFound < 12) {
+    const di = rivalOrder[rivalFound];
+    rivalFound++;
+    rivalClock = 11 + ((rivalFound * 29 + sceneIdx * 7) % 5);
+    const d = SCENES[sceneIdx].diffs[di];
+    const m = document.createElement('div');
+    m.className = 'rivalmark';
+    m.style.left = d.x + '%'; m.style.top = d.y + '%';
+    stages[1].appendChild(m);
+    hud(rivalFound >= found.size ? `Vera found one — ${rivalFound}–${found.size}. Hurry!` : `Vera found one — you still lead ${found.size}–${rivalFound}.`);
+    if (rivalFound >= 12) {
+      over = true;
+      $('ovTitle').textContent = 'Vera Finished First';
+      $('ovText').textContent = `Vera cleared ${SCENES[sceneIdx].name} ${rivalFound}–${found.size}. Score ${score.toLocaleString()}.`;
+      $('ovBtn').textContent = 'Rematch this venue';
+      $('overlay').hidden = false;
+    }
+  }
   if (timeLeft <= 0) {
     timeLeft = 0; over = true;
     $('ovTitle').textContent = 'Time Up';
@@ -151,6 +191,14 @@ if (shot && shotMap[shot]) {
   loadScene(idx);
   score = sc; timeLeft = t; combo = cb;
   for (let i = 0; i < n; i++) { found.add(i); mark(i); }
+  rivalFound = n - 1;
+  for (let i = 0; i < rivalFound; i++) {
+    const d = SCENES[idx].diffs[rivalOrder[i]];
+    const m = document.createElement('div');
+    m.className = 'rivalmark';
+    m.style.left = d.x + '%'; m.style.top = d.y + '%';
+    stages[1].appendChild(m);
+  }
   paused = true;
   const d = SCENES[idx].diffs[n - 1];
   hud(`✓ ${d.label} +225 — ${12 - n} still hiding.`);
