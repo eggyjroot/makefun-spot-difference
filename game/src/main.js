@@ -1,150 +1,159 @@
-// Second Chair — spot the difference. Engine, HUD, input, campaign.
-import{SCENES,TOTAL_DIFFS}from'./scenes/index.js';
-import{grad,circ,ell,rrect,line,ring,glow,text,star}from'./paint.js';
-import{sfx}from'./audio.js';
+// The Second Look — spot the difference across four rich venues.
+// Engine: scene state, timer/combo/hints/magnifier, markers, campaign tabs.
+import { SCENES } from './scenes.js';
+import { objectSVG } from './objects.js';
+import { sfx } from './audio.js';
 
-const cv=document.getElementById('game'),c=cv.getContext('2d');
-const PW=600,PH=520,PX=[24,656],PY=108;
-const q=new URLSearchParams(location.search);
-const S={scene:0,found:new Set(),score:0,combo:0,best:0,misses:0,hints:3,time:150,playing:true,
- won:false,paused:false,magnifier:false,mouse:null,cursor:{x:300,y:260},hintAt:0,hintDiff:null,
- flash:[],stars:{},campaign:0,msg:'Find 12 differences — click either picture',started:Date.now()};
+const $ = id => document.getElementById(id);
+const stages = [$('stageL'), $('stageR')];
+let sceneIdx = 0, found = new Set(), score = 0, combo = 1, hints = 3;
+let timeLeft = 150, totalTime = 150, paused = false, over = false, zoom = false;
+let stars = SCENES.map(() => 0);
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`;
 
-function scene(){return SCENES[S.scene];}
-function loadScene(i,keepScore=false){
- S.scene=((i%SCENES.length)+SCENES.length)%SCENES.length;
- S.found=new Set();S.combo=0;S.misses=0;S.hints=3;S.time=scene().time;
- S.won=false;S.paused=false;S.hintDiff=null;S.flash=[];
- if(!keepScore){S.score=0;S.campaign=0;}
- S.msg=`${scene().name} — ${scene().diffs.length} differences hiding`;
+function renderTabs() {
+  $('tabs').innerHTML = SCENES.map((s, i) =>
+    `<button class="tab ${i === sceneIdx ? 'active' : ''}" data-i="${i}"><img src="${s.img}" alt=""><span><b>${i + 1} ${s.name}</b><span>${'★'.repeat(stars[i])}${'☆'.repeat(3 - stars[i])} · 12 diffs · ${fmt(s.time)}</span></span></button>`).join('');
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => { sfx.click(); loadScene(+t.dataset.i); });
 }
-function remaining(){return scene().diffs.length-S.found.size;}
-function fmt(t){t=Math.max(0,Math.ceil(t));return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;}
-
-function guess(px,py){
- if(!S.playing||S.won||S.paused)return;
- const d=scene().diffs.find(d=>!S.found.has(d.id)&&Math.hypot(px-d.x,py-d.y)<=Math.max(34,d.r));
- if(d){S.found.add(d.id);S.combo++;S.best=Math.max(S.best,S.combo);
-  const pts=100+S.combo*25+Math.ceil(S.time/10);S.score+=pts;
-  S.flash.push({x:d.x,y:d.y,t:1,ok:true});S.msg=`✓ ${d.label}  +${pts}`;sfx.find(S.combo);
-  if(remaining()===0){S.won=true;const st=S.misses===0&&S.hints===3?3:S.misses<=3?2:1;
-   S.stars[scene().id]=Math.max(S.stars[scene().id]||0,st);S.campaign++;
-   S.score+=Math.ceil(S.time)*5;S.msg=`Scene complete — ${'★'.repeat(st)}${'☆'.repeat(3-st)}  time bonus +${Math.ceil(S.time)*5}`;sfx.win();}
- }else{S.combo=0;S.misses++;S.time=Math.max(0,S.time-5);
-  S.flash.push({x:px,y:py,t:1,ok:false});S.msg='✕ Not there — −5 seconds';sfx.miss();}
+function hud(msg) {
+  const left = 12 - found.size;
+  $('left').textContent = `${left} LEFT`;
+  $('found').textContent = `${found.size} of 12 found`;
+  $('score').textContent = `SCORE ${score.toLocaleString()}`;
+  $('combo').textContent = `COMBO ×${combo}`;
+  $('hints').textContent = `HINTS ${'◆'.repeat(hints)}${'◇'.repeat(3 - hints)}`;
+  $('timer').textContent = `TIME ${fmt(timeLeft)}`;
+  const bar = $('timerbar');
+  bar.style.width = `${Math.max(0, timeLeft / totalTime * 100)}%`;
+  bar.classList.toggle('low', timeLeft < 30);
+  if (msg) $('msg').firstChild.textContent = msg + ' ';
 }
-function useHint(){
- if(S.hints<=0||S.won){S.msg='No hints left — trust your eyes';return;}
- const left=scene().diffs.filter(d=>!S.found.has(d.id));
- if(!left.length)return;
- S.hints--;S.hintDiff=left[Math.floor(Math.random()*left.length)];S.hintAt=performance.now();
- S.score=Math.max(0,S.score-50);S.msg='Hint: watch the pulsing quadrant (−50)';sfx.hint();
+function loadScene(i, keepScore) {
+  sceneIdx = i; found = new Set(); combo = 1; hints = 3; over = false; paused = false;
+  if (!keepScore) score = 0;
+  const sc = SCENES[i];
+  totalTime = timeLeft = sc.time;
+  stages.forEach((stage, side) => {
+    stage.innerHTML = `<img class="bg" src="${sc.img}" alt="${sc.name}">`;
+    sc.diffs.forEach((d, di) => {
+      const show = d.side === 'C' || (d.side === 'R') === (side === 1);
+      if (!show) return;
+      const el = document.createElement('div');
+      el.className = 'obj';
+      el.style.cssText = `left:${d.x}%;top:${d.y}%;width:${d.size}px;height:${d.size}px`;
+      el.innerHTML = objectSVG(d.type, side === 1 && d.color2 ? d.color2 : d.color);
+      stage.appendChild(el);
+    });
+  });
+  stages.forEach(stage=>{for(let k=0;k<26;k++){const sp=document.createElement('div');sp.className='sparkle';sp.style.left=((k*37+i*13)%96+2)+'%';sp.style.top=((k*53+i*29)%92+4)+'%';sp.style.animationDelay=(k*0.17)+'s';stage.appendChild(sp);}});
+  renderTabs();
+  hud(`${sc.name} — find all 12 differences.`);
 }
-
-function panel(i){
- const x=PX[i];c.save();c.beginPath();c.roundRect(x,PY,PW,PH,18);c.clip();c.translate(x,PY);
- scene().paint(c,PW,PH,i===1?new Set(scene().diffs.map(d=>d.id)):new Set());
- // found markers on BOTH panels
- for(const d of scene().diffs)if(S.found.has(d.id)){
-  glow(c,d.x,d.y,54,'rgba(80,255,170,.35)');ring(c,d.x,d.y,30,'#2effa8',5);ring(c,d.x,d.y,36,'rgba(255,255,255,.85)',2);
-  circ(c,d.x+26,d.y-26,13,'#0b7a4b');text(c,'✓',d.x+26,d.y-25,17,'#fff');}
- for(const f of S.flash){ring(c,f.x,f.y,18+(1-f.t)*42,f.ok?'#2effa8':'#ff4757',4);}
- if(S.hintDiff&&performance.now()-S.hintAt<2600){
-  const d=S.hintDiff,qx=d.x<PW/2?0:PW/2,qy=d.y<PH/2?0:PH/2;
-  c.fillStyle=`rgba(255,209,102,${.16+.12*Math.sin(performance.now()/140)})`;c.fillRect(qx,qy,PW/2,PH/2);
-  ring(c,qx+PW/4,qy+PH/4,54,'#ffd166',4);}
- c.restore();
- c.strokeStyle='#f4c95d';c.lineWidth=4;c.beginPath();c.roundRect(x,PY,PW,PH,18);c.stroke();
- rrect(c,x+16,PY+14,118,34,17,'rgba(10,6,20,.72)');
- text(c,i===0?'ORIGINAL':'SECOND TAKE',x+75,PY+32,16,'#ffe9a8');
+function mark(di) {
+  const d = SCENES[sceneIdx].diffs[di];
+  stages.forEach(stage => {
+    const m = document.createElement('div');
+    m.className = 'marker';
+    m.style.left = d.x + '%'; m.style.top = d.y + '%';
+    stage.appendChild(m);
+  });
 }
-function header(){
- grad(c,0,0,1280,800,[[0,'#241040'],[.5,'#180a2e'],[1,'#10071e']]);
- for(let i=0;i<70;i++){const x=(i*173)%1280,y=(i*97)%800;star(c,x,y,2,'rgba(255,230,170,.35)');}
- text(c,'SECOND CHAIR',34,42,40,'#ffd166','left',900);
- text(c,'spot the difference · six venues · 72 differences',36,76,19,'#e8dcc0','left',600);
- // counter pill — the brief's counter, huge and readable
- rrect(c,470,16,340,72,20,'rgba(255,209,102,.14)');c.strokeStyle='#ffd166';c.lineWidth=3;c.beginPath();c.roundRect(470,16,340,72,20);c.stroke();
- text(c,`${remaining()} LEFT`,640,44,38,'#fff');
- text(c,`${S.found.size} of ${scene().diffs.length} found`,640,74,18,'#ffe9a8');
- // timer bar
- rrect(c,846,24,250,26,13,'rgba(255,255,255,.16)');
- const frac=Math.max(0,S.time/scene().time);
- rrect(c,846,24,250*frac,26,13,S.time<30?'#ff4757':'#2effa8');
- text(c,`TIME ${fmt(S.time)}`,971,38,20,'#10222e');
- text(c,`SCORE ${S.score.toLocaleString()}`,971,76,22,'#fff');
- text(c,`COMBO ×${S.combo}`,1170,38,20,'#ff8fab');
- text(c,`HINTS ${'◆'.repeat(S.hints)}${'◇'.repeat(3-S.hints)}`,1170,76,18,'#4cc9f0');
+function win() {
+  over = true;
+  const st = timeLeft > 60 ? 3 : timeLeft > 25 ? 2 : 1;
+  stars[sceneIdx] = Math.max(stars[sceneIdx], st);
+  score += Math.round(timeLeft) * 10;
+  sfx.win(); renderTabs(); hud('Venue cleared!');
+  $('ovTitle').textContent = '★'.repeat(st) + ' Venue Cleared!';
+  $('ovText').textContent = `${SCENES[sceneIdx].name} complete with ${fmt(timeLeft)} to spare. Score ${score.toLocaleString()}.`;
+  $('ovBtn').textContent = sceneIdx < 3 ? 'Next venue' : 'Play again';
+  $('overlay').hidden = false;
 }
-function footer(){
- rrect(c,24,644,1232,64,16,'rgba(255,255,255,.07)');
- text(c,S.msg,48,676,25,'#fff','left',700);
- text(c,'H hint · M magnifier · P pause',1232,676,19,'#cbb8e8','right',600);
- // scene tabs with stars
- SCENES.forEach((s,i)=>{const x=24+i*208,y=722;
-  rrect(c,x,y,196,58,14,i===S.scene?'#ffd166':'rgba(255,255,255,.09)');
-  text(c,`${i+1} ${s.name.replace('The ','')}`,x+98,y+22,17,i===S.scene?'#241040':'#f7ead2');
-  const st=S.stars[s.id]||0;text(c,`${'★'.repeat(st)}${'☆'.repeat(3-st)}  ${s.diffs.length} diffs · ${fmt(s.time)}`,x+98,y+44,15,i===S.scene?'#5b3418':'#cbb8e8');});
+function clickPanel(side, ev) {
+  if (over || paused) return;
+  const r = stages[side].getBoundingClientRect();
+  const x = (ev.clientX - r.left) / r.width * 100, y = (ev.clientY - r.top) / r.height * 100;
+  const sc = SCENES[sceneIdx];
+  let best = -1, bd = 1e9;
+  sc.diffs.forEach((d, di) => {
+    if (found.has(di)) return;
+    const dist = Math.hypot((d.x - x) * 1.33, d.y - y);
+    if (dist < bd) { bd = dist; best = di; }
+  });
+  if (bd < 7.5) {
+    found.add(best);
+    const pts = 100 + combo * 25;
+    score += pts; combo = Math.min(9, combo + 1);
+    mark(best); sfx.find(combo);
+    hud(`✓ ${sc.diffs[best].label} +${pts} — ${12 - found.size} still hiding.`);
+    if (found.size === 12) win();
+  } else {
+    combo = 1; timeLeft = Math.max(0, timeLeft - 5); sfx.miss();
+    const xEl = document.createElement('div');
+    xEl.className = 'wrongx'; xEl.textContent = '✕ −5s';
+    xEl.style.left = x + '%'; xEl.style.top = y + '%';
+    stages[side].appendChild(xEl);
+    setTimeout(() => xEl.remove(), 800);
+    hud('Not there — 5 seconds gone. Keep looking.');
+  }
 }
-function magnifier(){
- if(!S.magnifier||!S.mouse)return;
- const{x,y}=S.mouse;const pi=x<PX[1]?0:1,lx=x-PX[pi],ly=y-PY;
- if(lx<0||lx>PW||ly<0||ly>PH)return;
- c.save();c.beginPath();c.arc(x,y,92,0,7);c.clip();
- c.translate(x,y);c.scale(1.9,1.9);c.translate(-lx,-ly);
- scene().paint(c,PW,PH,pi===1?new Set(scene().diffs.map(d=>d.id)):new Set());
- c.restore();ring(c,x,y,92,'#ffd166',5);line(c,x+64,y+64,x+104,y+104,'#8a5a2b',12);
-}
-function overlay(){
- if(S.paused){c.fillStyle='rgba(10,6,20,.72)';c.fillRect(0,0,1280,800);text(c,'PAUSED',640,380,64,'#ffd166');text(c,'Press P to resume',640,440,26,'#fff');}
- if(S.won){c.fillStyle='rgba(10,6,20,.55)';c.fillRect(0,100,1280,540);
-  rrect(c,390,250,500,260,24,'rgba(20,11,30,.94)');c.strokeStyle='#ffd166';c.lineWidth=4;c.beginPath();c.roundRect(390,250,500,260,24);c.stroke();
-  text(c,'SCENE COMPLETE',640,306,44,'#ffd166');
-  const st=S.stars[scene().id]||1;text(c,'★'.repeat(st)+'☆'.repeat(3-st),640,362,52,'#ffd166');
-  text(c,`${scene().name} · ${fmt(S.time)} to spare · misses ${S.misses}`,640,410,22,'#fff');
-  text(c,S.scene<SCENES.length-1?'Press N for the next venue':'Campaign complete — press N to replay',640,458,23,'#2effa8');}
- if(S.time<=0&&!S.won){c.fillStyle='rgba(10,6,20,.6)';c.fillRect(0,100,1280,540);
-  text(c,'TIME UP',640,360,60,'#ff4757');text(c,`${remaining()} differences stayed hidden — press R to retry`,640,424,26,'#fff');}
-}
-function draw(){
- header();panel(0);panel(1);footer();magnifier();
- // keyboard cursor
- if(S.cursorOn){for(const x of PX){ring(c,x+S.cursor.x,PY+S.cursor.y,20,'#fff',3);line(c,x+S.cursor.x-28,PY+S.cursor.y,x+S.cursor.x+28,PY+S.cursor.y,'rgba(255,255,255,.6)',2);line(c,x+S.cursor.x,PY+S.cursor.y-28,x+S.cursor.x,PY+S.cursor.y+28,'rgba(255,255,255,.6)',2);}}
- overlay();
-}
-let last=performance.now();
-function loop(now){
- const dt=Math.min(.05,(now-last)/1000);last=now;
- if(S.playing&&!S.won&&!S.paused&&S.time>0&&!q.has('shot'))S.time=Math.max(0,S.time-dt);
- S.flash=S.flash.filter(f=>(f.t-=dt*1.4)>0);
- draw();requestAnimationFrame(loop);
-}
-// input
-function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*1280/r.width,y:(e.clientY-r.top)*800/r.height};}
-cv.addEventListener('pointermove',e=>{S.mouse=pos(e);});
-cv.addEventListener('pointerdown',e=>{const p=pos(e);
- if(p.y>722){const i=Math.floor((p.x-24)/208);if(i>=0&&i<6){loadScene(i,true);sfx.click();}return;}
- const pi=p.x<PX[1]?0:1,lx=p.x-PX[pi],ly=p.y-PY;
- if(lx>=0&&lx<=PW&&ly>=0&&ly<=PH)guess(lx,ly);});
-addEventListener('keydown',e=>{
- const k=e.key.toLowerCase();
- if(k==='h')useHint();else if(k==='m'){S.magnifier=!S.magnifier;S.msg=S.magnifier?'Magnifier on — hover a picture':'Magnifier off';}
- else if(k==='p')S.paused=!S.paused;
- else if(k==='r')loadScene(S.scene,true);
- else if(k==='n'&&(S.won||S.time<=0))loadScene(S.scene+1,true);
- else if(k>='1'&&k<='6')loadScene(+k-1,true);
- else if(k.startsWith('arrow')){S.cursorOn=true;e.preventDefault();
-  if(k==='arrowleft')S.cursor.x=Math.max(10,S.cursor.x-22);
-  if(k==='arrowright')S.cursor.x=Math.min(PW-10,S.cursor.x+22);
-  if(k==='arrowup')S.cursor.y=Math.max(10,S.cursor.y-22);
-  if(k==='arrowdown')S.cursor.y=Math.min(PH-10,S.cursor.y+22);}
- else if(k==='enter'){S.cursorOn=true;guess(S.cursor.x,S.cursor.y);}
+stages.forEach((stage, side) => {
+  stage.addEventListener('click', ev => clickPanel(side, ev));
+  stage.addEventListener('mousemove', ev => {
+    if (!zoom) return;
+    const r = stage.getBoundingClientRect();
+    const ox = (ev.clientX - r.left) / r.width * 100, oy = (ev.clientY - r.top) / r.height * 100;
+    stages.forEach(s => s.querySelectorAll('img.bg,.obj').forEach(el => el.style.transformOrigin = `${ox}% ${oy}%`));
+  });
 });
-// deterministic screenshot states (real renders of this code)
-const shot=q.get('shot');
-if(shot==='cover'){loadScene(0);['lamp','hat','drum','stand','rose'].forEach(id=>S.found.add(id));S.score=2840;S.combo=5;S.time=96;S.msg='✓ A rose on the stage  +225 — 7 still hiding';}
-else if(shot==='aquarium'){loadScene(1,true);['turtle','jelly','chest','crab'].forEach(id=>S.found.add(id));S.score=1930;S.combo=4;S.time=88;S.hints=2;S.msg='✓ Crab gained a hat  +200 — hint spent, 8 to go';}
-else if(shot==='greenhouse'){loadScene(5,true);['butterfly','fountain','can','bench','mushroom','snail'].forEach(id=>S.found.add(id));S.score=3410;S.combo=6;S.time=54;S.msg='✓ Snail on the path  +250 — final venue, 6 left';}
-else if(shot==='win'){loadScene(4,true);scene().diffs.forEach(d=>S.found.add(d.id));S.won=true;S.stars.bakery=3;S.stars.orchestra=3;S.stars.aquarium=2;S.score=5120;S.time=41;S.msg='Scene complete — ★★★  time bonus +205';}
-else loadScene(0);
-requestAnimationFrame(loop);
+function hint() {
+  if (hints <= 0 || over) { hud('No hints left in this venue.'); return; }
+  const rest = SCENES[sceneIdx].diffs.map((d, i) => i).filter(i => !found.has(i));
+  if (!rest.length) return;
+  hints--; score = Math.max(0, score - 50); sfx.hint();
+  const d = SCENES[sceneIdx].diffs[rest[0]];
+  stages.forEach(stage => {
+    const ring = document.createElement('div');
+    ring.className = 'hintring';
+    ring.style.left = d.x + '%'; ring.style.top = d.y + '%';
+    stage.appendChild(ring);
+    setTimeout(() => ring.remove(), 1600);
+  });
+  hud('Hint spent (−50) — look inside the golden ring.');
+}
+$('ovBtn').onclick = () => { $('overlay').hidden = true; loadScene(sceneIdx < 3 ? sceneIdx + 1 : 0, sceneIdx < 3); };
+addEventListener('keydown', ev => {
+  const k = ev.key.toLowerCase();
+  if (k === 'h') hint();
+  else if (k === 'm') { zoom = !zoom; stages.forEach(s => s.classList.toggle('zoom', zoom)); hud(zoom ? 'Magnifier on — move over a picture.' : 'Magnifier off.'); }
+  else if (k === 'p') { paused = !paused; hud(paused ? 'Paused. Press P to resume.' : 'Resumed.'); }
+  else if (k >= '1' && k <= '4') loadScene(+k - 1);
+});
+setInterval(() => {
+  if (paused || over) return;
+  timeLeft -= 0.25;
+  if (timeLeft <= 0) {
+    timeLeft = 0; over = true;
+    $('ovTitle').textContent = 'Time Up';
+    $('ovText').textContent = `You found ${found.size} of 12 in ${SCENES[sceneIdx].name}. Score ${score.toLocaleString()}.`;
+    $('ovBtn').textContent = 'Try this venue again';
+    $('overlay').hidden = false;
+  }
+  hud();
+}, 250);
+
+// Screenshot staging: ?shot=wedding|aviary|kitchen|circus with found markers + live HUD.
+const shot = new URLSearchParams(location.search).get('shot');
+const shotMap = { wedding: [0, 5, 2840, 96, 5], aviary: [1, 4, 1930, 88, 4], kitchen: [2, 6, 2610, 74, 6], circus: [3, 5, 2275, 69, 5] };
+if (shot && shotMap[shot]) {
+  const [idx, n, sc, t, cb] = shotMap[shot];
+  loadScene(idx);
+  score = sc; timeLeft = t; combo = cb;
+  for (let i = 0; i < n; i++) { found.add(i); mark(i); }
+  paused = true;
+  const d = SCENES[idx].diffs[n - 1];
+  hud(`✓ ${d.label} +225 — ${12 - n} still hiding.`);
+} else {
+  loadScene(0);
+}

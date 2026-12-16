@@ -1,12 +1,24 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Second Chair — Spot the Difference</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Second Look — Spot the Difference</title>
 <link rel="stylesheet" href="src/style.css"></head>
 <body>
-<main id="stage">
-<canvas id="game" width="1280" height="800" aria-label="Second Chair spot the difference game"></canvas>
-<p id="help">Click either picture to mark a difference · H hint · M magnifier · Arrow keys + Enter for keyboard play · 1–6 choose scene · P pause</p>
-</main>
+<div id="app">
+  <header>
+    <div class="brand"><h1>THE SECOND LOOK</h1><p>spot the difference · four rich venues · 48 differences</p></div>
+    <div class="counter"><div id="left">12 LEFT</div><div id="found">0 of 12 found</div></div>
+    <div class="hud">
+      <div class="timerwrap"><div id="timerbar"></div><span id="timer">TIME 2:30</span></div>
+      <div class="hudrow"><span id="score">SCORE 0</span><span id="combo">COMBO ×1</span><span id="hints">HINTS ◆◆◆</span></div>
+    </div>
+  </header>
+  <main>
+    <section class="panel" id="panelL"><span class="tag">ORIGINAL</span><div class="stage" id="stageL"></div></section>
+    <section class="panel" id="panelR"><span class="tag">SECOND TAKE</span><div class="stage" id="stageR"></div></section>
+  </main>
+  <div id="msg">Find every difference — click either picture. Wrong clicks cost 5 seconds. <span class="keys">H hint · M magnifier · P pause</span></div>
+  <nav id="tabs"></nav>
+  <div id="overlay" hidden><div class="card"><h2 id="ovTitle"></h2><p id="ovText"></p><button id="ovBtn">Next venue</button></div></div>
+</div>
 <script type="module" src="src/main.js"></script>
 </body></html>
