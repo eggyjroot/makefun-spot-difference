@@ -1,6 +1,8 @@
 # The Second Look — Spot the Difference
 
-[![make.fun](https://img.shields.io/badge/make.fun-bounty-ffd166)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
+[![make.fun](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
+[![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/eggyjroot/makefun-spot-difference/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
+[![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/eggyjroot/makefun-spot-difference/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
 
 Four rich HD venues, 48 differences: Grand Wedding Hall, Tropical Aviary,
 Chef Kitchen and Vintage Circus. Dense photoreal scenes with layered light
