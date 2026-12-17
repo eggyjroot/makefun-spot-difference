@@ -6,7 +6,7 @@ export class Campaign {
   get maxStars(){ return this.stars.length*3; }
   get clearedCount(){ return this.cleared.filter(Boolean).length; }
   get tourComplete(){ return this.clearedCount===this.stars.length; }
-  label(){ return `★ ${this.totalStars}/${this.maxStars} · ${this.clearedCount}/${this.stars.length} CASES`; }
+  label(){ return `★ ${this.totalStars}/${this.maxStars}`; }
 }
 export function dailyVenueIndex(date, venueCount){
   const seed=Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/864e5);

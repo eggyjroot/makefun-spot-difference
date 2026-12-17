@@ -29,6 +29,7 @@ export class Achievements {
   constructor(onEarn){ this.earned=new Set(); this.onEarn=onEarn; }
   award(id){ if(this.earned.has(id)) return false; this.earned.add(id);
     const a=ACHIEVEMENTS.find(x=>x.id===id); if(a) this.onEarn(a); return true; }
+  seed(ids){ for(const id of ids) this.earned.add(id); }
   get count(){ return this.earned.size; }
   get total(){ return ACHIEVEMENTS.length; }
 }

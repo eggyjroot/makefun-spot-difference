@@ -101,3 +101,20 @@ main{margin-top:7px}
 #tabs{margin-top:8px}
 .tab{padding:7px 12px}
 .tab img{width:58px;height:42px}
+
+/* Casebook edition: bigger modebar, case strip, fairer patches, forger seam. */
+#modebar{font-size:14px;padding:6px 10px;gap:6px}
+.modebtn,.tierbtn,.pow{font-size:14px;padding:4px 9px}
+#casebar{display:flex;align-items:center;gap:14px;margin-top:6px;background:linear-gradient(90deg,#3a1747,#24102f);border:1px solid #d9a44166;border-radius:13px;padding:5px 14px;font-size:14.5px;font-weight:bold;letter-spacing:.5px;white-space:nowrap}
+#casebook{color:#ffd75e}
+#cases{display:flex;gap:6px}
+.casebtn{font-family:inherit;font-size:14px;font-weight:bold;padding:4px 12px;border-radius:10px;border:2px solid #ffffff30;background:#ffffff10;color:#f7ead2;cursor:pointer}
+.casebtn.active{background:linear-gradient(#ffd75e,#f2b705);color:#24102f;border-color:#fff3}
+#forger{margin-left:auto;color:#ffb35e}
+main{margin-top:6px}
+.stage{aspect-ratio:1.46}
+.patch{-webkit-mask-image:radial-gradient(circle,#000 46%,rgba(0,0,0,.58) 66%,transparent 80%);mask-image:radial-gradient(circle,#000 46%,rgba(0,0,0,.58) 66%,transparent 80%)}
+.patch img{filter:saturate(1.10) contrast(1.08) brightness(1.03) blur(.4px)}
+.patch.hue img{filter:hue-rotate(24deg) saturate(1.18) contrast(1.08) brightness(1.04)}
+.patch.forged::after{content:'';position:absolute;inset:16%;border:3px dashed #ffd75e;border-radius:50%;opacity:.9;box-shadow:0 0 10px #ffd75e88}
+.tab b{font-size:15px}

@@ -11,8 +11,9 @@ export class RunStats {
   hint(){ this.hintsUsed++; }
   get accuracy(){ return this.clicks ? Math.round(this.hits/this.clicks*100) : 100; }
   get elapsed(){ return Math.round((Date.now()-this.startedAt)/1000); }
-  rows(found, rival, score){
+  rows(found, rival, score, tells){
     return [['Found', `${found} of 12`],['Versus Vera', `${found}–${rival}`],
+      ['Forger tells', `${tells ?? 0} of 3`],
       ['Accuracy', `${this.accuracy}%`],['Best combo', `×${this.bestCombo}`],
       ['Best streak', `${this.bestStreak}`],['Hints used', `${this.hintsUsed}`],
       ['Score', score.toLocaleString()]];
