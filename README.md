@@ -24,3 +24,11 @@ Combo scoring, three hints per venue (golden ring), a magnifier (M),
 wrong-click −5s penalty, shrinking clocks, star ratings, a four-venue
 campaign and a daily challenge venue worth 2× score.
 H hint · P pause · 1–4 venue.
+
+## Leap edition
+Four modes (Campaign, Blitz 60, Zen, Daily), three difficulty tiers
+(Relaxed/Classic/Expert), power-ups (Freeze Vera, +10s, Reveal),
+streak + accuracy HUD, progress dots, 24 achievement badges, campaign
+stars across four case files, narration lines for every find, and a
+results card with full run statistics. Source is split per mechanic:
+modes, difficulty, achievements, stats, campaign, narration, scenes.

@@ -30,7 +30,7 @@ main{display:flex;gap:16px;margin-top:9px}
 .stage{position:relative;aspect-ratio:4/3;overflow:hidden;container-type:inline-size}
 .patch{position:absolute;z-index:3;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;overflow:hidden;-webkit-mask-image:radial-gradient(circle,#000 42%,rgba(0,0,0,.55) 62%,transparent 76%);mask-image:radial-gradient(circle,#000 42%,rgba(0,0,0,.55) 62%,transparent 76%)}
 .patch img{position:absolute;max-width:none;filter:saturate(1.08) contrast(1.05) brightness(1.02)}
-.patch.hue img{filter:hue-rotate(36deg) saturate(1.35) contrast(1.05)}
+.patch.hue img{filter:hue-rotate(18deg) saturate(1.12) contrast(1.04) brightness(1.03)}
 .rivalmark{position:absolute;z-index:6;width:34px;height:34px;border:3px dashed #ff7aa8;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;opacity:.9}
 .stage img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .stage.zoom img.bg,.stage.zoom .patch{scale:1.7}
@@ -63,3 +63,41 @@ main{display:flex;gap:16px;margin-top:9px}
 .stage img.bg{filter:saturate(1.12) contrast(1.05) brightness(1.02)}
 .sparkle{position:absolute;z-index:4;width:5px;height:5px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 10px 3px #ffd75e99;pointer-events:none;animation:twinkle 2.6s infinite alternate}
 @keyframes twinkle{from{opacity:.15;scale:.6}to{opacity:.95;scale:1.25}}
+
+#modebar{display:flex;align-items:center;gap:10px;margin-top:8px;background:#ffffff10;border:1px solid #ffffff24;border-radius:13px;padding:6px 14px;font-size:14px;font-weight:bold;letter-spacing:.6px}
+#modelabel,#tierlabel{color:#ffd75e}
+#modes,#tiers{display:flex;gap:6px}
+.modebtn,.tierbtn{font-family:inherit;font-size:14px;font-weight:bold;letter-spacing:.5px;padding:5px 13px;border-radius:10px;border:2px solid #ffffff30;background:#ffffff10;color:#f7ead2;cursor:pointer}
+.modebtn.active{background:linear-gradient(#19e3a2,#0fae7c);color:#06301f;border-color:#bff5e2}
+.tierbtn.active{background:linear-gradient(#ff7aa8,#e75480);color:#2b0a18;border-color:#ffd3e2}
+#campaign{margin-left:auto;color:#ffd75e;white-space:nowrap}
+#streak{color:#ffb35e}#acc{color:#b7f0d8}
+#toast{position:fixed;top:118px;right:34px;z-index:30;background:linear-gradient(#3a1747,#24102f);border:2px solid #ffd75e;border-radius:16px;padding:13px 20px;font-size:18px;box-shadow:0 18px 50px #000c;animation:pop .35s}
+#toast b{color:#ffd75e;display:block;font-size:20px}
+#ovStats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 22px}
+#ovStats div{background:#ffffff12;border:1px solid #ffffff2a;border-radius:12px;padding:10px 6px}
+#ovStats b{display:block;font-size:24px;color:#fff}
+#ovStats span{font-size:13px;letter-spacing:.6px;opacity:.85}
+
+#dots{font-size:13px;letter-spacing:3px;color:#19e3a2;line-height:1.2}
+#powerups{display:flex;gap:6px}
+.pow{font-family:inherit;font-size:13px;font-weight:bold;letter-spacing:.4px;padding:5px 11px;border-radius:10px;border:2px solid #7ec8e366;background:#7ec8e31c;color:#cfeeff;cursor:pointer}
+.pow:disabled{opacity:.35;cursor:default}
+/* Compact leap layout: every system visible inside one 1280x800 frame. */
+#app{padding:10px 24px 8px}
+header{height:78px}
+.brand h1{font-size:34px}
+.brand p{font-size:14px;white-space:nowrap}
+#daily{font-size:12.5px;padding:2px 11px;white-space:nowrap}
+#left{font-size:34px}
+.counter{padding:5px 34px}
+.hudrow{font-size:17px;gap:15px;flex-wrap:nowrap;white-space:nowrap}
+#versus{margin-top:6px;padding:4px 16px}
+#modebar{margin-top:6px;padding:5px 12px;gap:7px;font-size:12.5px;flex-wrap:nowrap}
+.modebtn,.tierbtn,.pow{font-size:12.5px;padding:4px 9px;white-space:nowrap}
+main{margin-top:7px}
+.stage{aspect-ratio:1.42}
+#msg{margin-top:8px;padding:8px 16px;font-size:18px}
+#tabs{margin-top:8px}
+.tab{padding:7px 12px}
+.tab img{width:58px;height:42px}

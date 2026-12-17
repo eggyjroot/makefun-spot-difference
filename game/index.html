@@ -5,11 +5,11 @@
 <body>
 <div id="app">
   <header>
-    <div class="brand"><h1>THE SECOND LOOK</h1><p>spot the difference · four rich venues · 48 differences</p><div id="daily">★ DAILY CHALLENGE</div></div>
-    <div class="counter"><div id="left">12 LEFT</div><div id="found">0 of 12 found</div></div>
+    <div class="brand"><h1>THE SECOND LOOK</h1><p>spot the difference · four rich venues · 48 differences · 4 modes · 24 badges</p><div id="daily">★ DAILY CHALLENGE</div></div>
+    <div class="counter"><div id="left">12 LEFT</div><div id="found">0 of 12 found</div><div id="dots"></div></div>
     <div class="hud">
       <div class="timerwrap"><div id="timerbar"></div><span id="timer">TIME 2:30</span></div>
-      <div class="hudrow"><span id="score">SCORE 0</span><span id="combo">COMBO ×1</span><span id="hints">HINTS ◆◆◆</span></div>
+      <div class="hudrow"><span id="score">SCORE 0</span><span id="combo">COMBO ×1</span><span id="streak">STREAK 0</span><span id="acc">ACC 100%</span><span id="hints">HINTS ◆◆◆</span></div>
     </div>
   </header>
   <div id="versus">
@@ -19,13 +19,15 @@
     <div class="vbar rival"><div id="rivalBar"></div></div>
     <span class="vname foe"><b id="rivalN">0</b> VERA · AI RIVAL</span>
   </div>
+  <div id="modebar"><span id="modelabel">MODE</span><span id="modes"></span><span id="tierlabel">TIER</span><span id="tiers"></span><span id="powerups"><button class="pow" id="powFreeze" title="Freeze Vera 15s">❄ FREEZE VERA</button><button class="pow" id="powTime" title="Add 10 seconds">+10s</button><button class="pow" id="powReveal" title="Reveal one difference">◎ REVEAL</button></span><span id="campaign"></span></div>
+  <div id="toast" hidden></div>
   <main>
     <section class="panel" id="panelL"><span class="tag">ORIGINAL</span><div class="stage" id="stageL"></div></section>
     <section class="panel" id="panelR"><span class="tag">SECOND TAKE</span><div class="stage" id="stageR"></div></section>
   </main>
   <div id="msg">Find every difference — click either picture. Wrong clicks cost 5 seconds. <span class="keys">H hint · M magnifier · P pause</span></div>
   <nav id="tabs"></nav>
-  <div id="overlay" hidden><div class="card"><h2 id="ovTitle"></h2><p id="ovText"></p><button id="ovBtn">Next venue</button></div></div>
+  <div id="overlay" hidden><div class="card"><h2 id="ovTitle"></h2><p id="ovText"></p><div id="ovStats"></div><button id="ovBtn">Next venue</button></div></div>
 </div>
 <script type="module" src="src/main.js"></script>
 </body></html>
